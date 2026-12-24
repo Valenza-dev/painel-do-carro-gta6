@@ -1,0 +1,45 @@
+﻿PAINEL DO CARRO 1.0.0 - GTA VI (VODKA)
+Criado por Valenza.dev
+
+Painel de instrumentos para os carros do GTA VI. Cada tipo de veículo tem o seu painel, que aparece sozinho quando você entra.
+
+O QUE ELE FAZ
+- Quatro painéis: esportivo (também nas motos), sedã, utilitário e clássico.
+- Velocidade, giro, combustível e saúde do motor lidos do jogo.
+- Cinto de segurança: preso, você não sai do carro e a batida machuca menos.
+- Setas e pisca-alerta que acendem no carro, farol baixo e alto.
+- Tranca a distância (até 25 m), com alarme se alguém forçar a porta.
+- km/h ou mph, posição e tamanho ajustáveis.
+- Mostra a música do Tocaí, se você tiver o mod instalado (opcional).
+
+COMPATIBILIDADE
+- Só no PC, com o GTA VI 1.0.2.1 rodando pelo VODKA (versão não oficial). Não funciona em PS5 nem Xbox.
+- Precisa do VISE 0.9.1: https://github.com/letilav0/VISE/releases
+
+INSTALAÇÃO (com o jogo fechado)
+1. Extraia o .zip em qualquer pasta.
+2. Abra "Instalar Painel do Carro.bat" e, se ele pedir, escolha a pasta do VODKA.
+3. Abra o jogo e entre em um carro.
+Instalação manual: copie "painel_carro.luau" e a pasta "painel_carro" (estão em "arquivos") para VODKA\scripts.
+Para remover, use "Desinstalar Painel do Carro.bat".
+
+TECLAS
+- , e . : seta esquerda e direita
+- M: pisca-alerta
+- B: cinto
+- T: farol baixo, alto, desligado
+- Z: neblina (só a luz do painel)
+- - (hífen): trancar e destrancar
+- P: ajuste. As setas movem, vírgula e ponto mudam o tamanho, T troca km/h e mph. P de novo guarda.
+Para trocar as teclas, edite a tabela KEYS no começo do painel_carro.luau.
+
+BOM SABER
+- Com o cinto preso, F não abre a porta: solte com B primeiro.
+- A marcha é estimada pelo giro. Temperatura e ABS são simulados.
+- O farol ligado pela tecla do jogo não aparece no painel; use T.
+
+CRÉDITOS
+- Painel do Carro: Valenza.dev
+- VISE, de letilav0 (MIT)
+
+Mod grátis, feito por fã, sem ligação com a Rockstar Games.
