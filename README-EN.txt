@@ -38,6 +38,7 @@ GOOD TO KNOW
 - While buckled, F won't open the door: unbuckle with B first.
 - The gear is estimated from the RPM. Temperature and ABS are simulated.
 - Headlights turned on with the game's own key don't show on the dashboard; use T.
+- The dashboard hides during cutscenes and while the phone is open, and fades when a notification arrives. Fading needs VISE 0.9.10 or newer.
 
 CREDITS
 - Painel do Carro: Valenza.dev

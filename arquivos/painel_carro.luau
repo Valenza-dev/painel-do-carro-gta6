@@ -204,6 +204,7 @@ local L = {}               -- luzes do painel acesas
 local aviso, avisoAte = "", 0
 local visivel = false      -- escrito no tick, lido no desenho
 local alfa = 0
+local foco, notif, notifEm = 1, false, 0 -- foco: 1 = painel normal, 0,2 = esmaecido por uma notificação
 local entrou = 0           -- quando ligou o painel (varredura dos ponteiros)
 local seta, farol, neblina, cinto = nil, nil, false, false
 local veh, ped, modelo = nil, nil, ""
@@ -444,6 +445,69 @@ local function enderecoDoPed()
 		end
 	end
 	return nil, string.format("personagem fora da tabela (%d grupos)", grupos)
+end
+
+-- Notificação do celular na tela (mensagem, ligação, avisos). O jogo não tem uma função que responda isso, então
+-- lemos a lista que o HUD desenha: tabela nome -> ligação (grupos de 400 bytes, como a dos personagens),
+-- identificador -> objeto no heap de scripts da interface, e a contagem da lista. Só leitura; vale para o 1.0.2.1.
+-- hash = nome embaralhado como na tabela: os 7 bits baixos são a marca da ficha, o resto escolhe o grupo.
+local NOTIF = { tabela = 0x9E24948, heap = 0xABC3C30, nome = 0x82EA56E5, hash = 0x4CEDD4BB, classe = 0x16978FA7 }
+local semNotif, lentas = false, 0
+local fichaNotif, procuraEm = nil, 0 -- onde está o ponteiro do objeto; próxima vez que pode procurar
+-- pergunta o endereço ao VISE (0.9.10 ou mais novo): a busca de achaExe trava o jogo por cerca de 1 s
+local function exeDoVise()
+	if not vise.memory or not vise.memory.read then return nil end
+	local ok, b = pcall(N.call, "VISE::_GAME_IMAGE_BASE", "->u64")
+	b = ok and tonumber(b)
+	local mz = b and leMem(b, 64)
+	local pe = mz and leMem(b + inteiro(mz, 61, 4), 88)
+	return pe and inteiro(pe, 9, 4) == EXE.data and inteiro(pe, 81, 4) == EXE.tam and b or nil
+end
+-- Cara (uns 40 ms: o VISE confere a região inteira a cada leitura, e estas são enormes), mas o lugar não muda.
+local function procuraNotif()
+	local exe = exeDoVise()
+	if not exe then
+		semNotif = true
+		registra("notif", "não dá para ver as notificações do celular nesta versão: o painel não vai esmaecer")
+		return nil
+	end
+	local n, tab = leMem(exe + NOTIF.tabela, 4), ponteiro(exe + NOTIF.tabela + 8)
+	local grupos = n and inteiro(n, 1, 4) or 0
+	if grupos < 1 or grupos > 4096 or not tab then return nil end
+	local ligacao
+	for g = 0, grupos - 1 do
+		local b = leMem(tab + (floor(NOTIF.hash / 128) + g) % grupos * 400, 400)
+		if not b then return nil end
+		for i = 0, 15 do
+			if string.byte(b, i + 1) == NOTIF.hash % 128 and inteiro(b, 17 + i * 24, 4) == NOTIF.nome then ligacao = inteiro(b, 25 + i * 24, 8) end
+		end
+		if ligacao or string.find(string.sub(b, 1, 16), "\128", 1, true) then break end -- vaga livre: o nome não está na tabela
+	end
+	local id = ligacao and leMem(ligacao + 0x4C0, 4)
+	local heap = id and ponteiro(exe + NOTIF.heap)
+	local h = heap and leMem(heap + 0x1610, 16) -- tabela de objetos (8), quantidade (4), tamanho da ficha (4)
+	return h and inteiro(h, 1, 8) + floor(inteiro(id, 1, 4) / 16) % 65536 * inteiro(h, 13, 4)
+end
+
+local function temNotificacao(t)
+	if not fichaNotif then
+		if t < procuraEm then return false end
+		procuraEm = t + 10
+		fichaNotif = procuraNotif()
+		if not fichaNotif then return false end
+	end
+	-- o objeto muda de lugar, a ficha não. O byte alto dos ponteiros é marca do coletor: lemos só 7
+	local o = leMem(fichaNotif, 8)
+	local dados = o and leMem(inteiro(o, 1, 7), 0x30)
+	local classe = dados and leMem(inteiro(dados, 1, 7) + 0x18, 4)
+	if not classe or inteiro(classe, 1, 4) ~= NOTIF.classe then
+		fichaNotif = nil -- o jogo recriou a lista: procura de novo
+		return false
+	end
+	local qtd = leMem(inteiro(dados, 0x29, 7) + 0x10, 4)
+	if not qtd or inteiro(qtd, 1, 4) == 0 then return false end
+	registra("notif", "notificação do celular vista: o painel esmaece")
+	return true
 end
 
 local function poeOsso(osso, x, y, z, w)
@@ -1068,7 +1132,8 @@ local function passo(dt, t)
 	mexeMao(t)
 	seguraCinto(t, f)
 	local okf, escuro = call("CAMERA::IS_SCREEN_FADED_OUT", "->b")
-	visivel = O.ligado and not (okf and escuro == true)
+	local okc, cena = call("ANIMSCENE::_IS_CUTSCENE_PLAYING", "->b")
+	visivel = O.ligado and not (okf and escuro == true) and not (okc and cena == true) and not celularAberto()
 	return true
 end
 
@@ -1363,6 +1428,17 @@ local function desenha(dt, t)
 	alfa = clamp(alfa + (visivel and dt or -dt) * 4, 0, 1)
 	local soAviso = alfa <= 0 and not veh and O.ligado and t < avisoAte -- a pé só aparecem os avisos
 	if (alfa <= 0 and not soAviso) or falhas > 50 then return end
+	if t >= notifEm and not semNotif then
+		local c = vise.time.clock()
+		notif, notifEm = temNotificacao(t), t + 0.1
+		c = vise.time.clock() - c
+		lentas = c > 0.003 and lentas + 1 or 0
+		if lentas >= 3 then -- ler a memória está custando quadros: melhor não esmaecer
+			semNotif, notif = true, false
+			registra("notifLenta", string.format("ver as notificações custa %.1f ms por vez: o painel não vai esmaecer", c * 1000))
+		end
+	end
+	foco = clamp(foco + (notif and -dt or dt) * 4, 0.2, 1)
 	-- as imagens valem um quadro: dois ticks no mesmo quadro desenhariam em dobro
 	local okq, q = pcall(N.call, "0x030EFF3E882056A7", "->i32") -- MISC::GET_FRAME_COUNT
 	if okq then
@@ -1375,7 +1451,7 @@ local function desenha(dt, t)
 	if not pagina("base", t) or not pagina(tema, t) then return end
 	local lay = LAYOUT[tema]
 	nSprites = 0
-	E, A = O.escala, alfa
+	E, A = O.escala, alfa * foco
 	X0, Y0 = (LT - lay.w * E) * O.px, (1080 - lay.h * E) * O.py
 	V.t = t
 	local s = (t - entrou) / 1.1 -- varredura: sobe e desce uma vez ao ligar
@@ -1396,7 +1472,7 @@ local function desenha(dt, t)
 	for k, s2 in ipairs(linhas) do
 		local w = medeTexto(s2, 15) + 28
 		local x = clamp(lay.w / 2 - w / 2, 8 / E - X0 / E, max(8 / E - X0 / E, (LT - 8 - X0) / E - w))
-		A = ajuste and 1 or (soAviso and 1 or alfa) * clamp((avisoAte - t) / 0.3, 0, 1)
+		A = ajuste and 1 or (soAviso and 1 or alfa) * foco * clamp((avisoAte - t) / 0.3, 0, 1)
 		caixa(x, y0 + (k - 1) * 34, w, 30, 0.03, 0.035, 0.045, 0.88, 15)
 		escreve(s2, x + w / 2, y0 + (k - 1) * 34 + 15, 15, 1, 1, 1, "c")
 	end
@@ -1408,7 +1484,9 @@ vise.on_tick(function(dt)
 	if not N.available() then alfa = 0 return end
 	local andando = passo(dt, t)
 	if not andando then alfa = 0 return end
+	call("GRAPHICS::SET_SCRIPT_GFX_DRAW_ORDER", "i32->", 1) -- atrás do HUD: a notificação fica por cima
 	local certo, erro = pcall(desenha, dt, t)
+	call("GRAPHICS::SET_SCRIPT_GFX_DRAW_ORDER", "i32->", 4) -- padrão do jogo, dividido com os outros mods
 	if not certo then registra("desenho", "erro no desenho: " .. tostring(erro)) end
 end)
 
