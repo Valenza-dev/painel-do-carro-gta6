@@ -37,6 +37,7 @@ BOM SABER
 - Com o cinto preso, F não abre a porta: solte com B primeiro.
 - A marcha é estimada pelo giro. Temperatura e ABS são simulados.
 - O farol ligado pela tecla do jogo não aparece no painel; use T.
+- O painel some nas cutscenes e com o celular aberto, e esmaece quando chega uma notificação. Esmaecer precisa do VISE 0.9.10 ou mais novo.
 
 CRÉDITOS
 - Painel do Carro: Valenza.dev

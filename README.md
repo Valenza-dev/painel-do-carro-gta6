@@ -53,6 +53,7 @@ Para trocar as teclas, edite a tabela `KEYS` no começo do `painel_carro.luau`.
 - Com o cinto preso, F não abre a porta. Solte com `B` primeiro.
 - A marcha é estimada pelo giro. Temperatura e ABS são simulados.
 - O farol ligado pela tecla do jogo não aparece no painel. Use `T`.
+- O painel some nas cutscenes e com o celular aberto, e esmaece quando chega uma notificação. Esmaecer precisa do VISE 0.9.10 ou mais novo.
 
 ## Deu problema?
 
@@ -74,7 +75,7 @@ Instrument panel for GTA VI cars. Each type of vehicle has its own dashboard, wh
 
 **Keys:** `,` and `.` turn signals · `M` hazard lights · `B` seat belt · `T` headlights · `Z` fog (dash light only) · `-` lock · `P` adjust (arrows move, `,` and `.` resize, `T` km/h or mph, `P` saves)
 
-**Good to know:** unbuckle with `B` before leaving the car. The gear is estimated; temperature and ABS are simulated.
+**Good to know:** unbuckle with `B` before leaving the car. The gear is estimated; temperature and ABS are simulated. The dashboard hides during cutscenes and while the phone is open, and fades when a notification arrives. Fading needs VISE 0.9.10 or newer.
 
 ---
 
